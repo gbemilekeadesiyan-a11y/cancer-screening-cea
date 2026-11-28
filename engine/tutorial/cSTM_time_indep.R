@@ -90,6 +90,7 @@ v_names_states <- c("H",  # the 4 health states of the model:
                                           
 n_states <- length(v_names_states)     # number of health states 
 
+
 ### Discounting factors ----
 d_c <- 0.03 # annual discount rate for costs 
 d_e <- 0.03 # annual discount rate for QALYs
