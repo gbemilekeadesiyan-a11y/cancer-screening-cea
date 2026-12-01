@@ -1,18 +1,34 @@
-parameter,value,low,high,distribution,unit,module,owner,source,notes
-n_age_init,50,,,,years,engine,Samuel,TBD,Age the cohort starts at
-n_cycles,50,,,,cycles,engine,Samuel,TBD,One cycle = one year
-p_H_Pre,NA,,,beta,prob/year,natural_history,Francis,TBD,Healthy to preclinical cancer
-p_Pre_Clin,NA,,,beta,prob/year,natural_history,Francis,TBD,Preclinical to clinical (symptoms); calibrate to SEER
-p_Clin_D,NA,,,beta,prob/year,natural_history,Francis,TBD,Clinical cancer to cancer death
-p_D_other,NA,,,,prob/year,natural_history,Francis,TBD,Other-cause death; later replace with US life table by age
-sens,NA,,,beta,proportion,natural_history,Francis,TBD,Test sensitivity
-spec,NA,,,beta,proportion,natural_history,Francis,TBD,Test specificity
-c_screen,NA,,,gamma,USD,economics,Sally,TBD,Cost per screening test
-c_followup,NA,,,gamma,USD,economics,Sally,TBD,Follow-up testing after a positive screen
-c_treat_early,NA,,,gamma,USD/year,economics,Sally,TBD,Treatment cost for screen-detected (early) cancer
-c_treat_late,NA,,,gamma,USD/year,economics,Sally,TBD,Treatment cost for clinically detected cancer
-u_H,NA,,,beta,utility,economics,Sally,TBD,Quality weight Healthy
-u_Pre,NA,,,beta,utility,economics,Sally,TBD,Quality weight preclinical
-u_Clin,NA,,,beta,utility,economics,Sally,TBD,Quality weight clinical cancer
-r_disc,0.03,,,,rate/year,economics,Sally,TBD (US 3% convention; add primary source),Discount rate for costs and QALYs
-wtp,100000,,,,USD/QALY,economics,Sally,TBD (add primary source),Willingness-to-pay threshold
+parameter,cancer,value,low,high,distribution,unit,module,owner,source,notes
+n_age_init,ALL,50,,,,years,engine,Samuel,USPSTF colorectal grade A starts at 50 (Francis sheet: Screening_Status),"Cohort starting age. Later scenarios: 45, 60, 70"
+n_age_max,ALL,100,,,,years,engine,Samuel,Life table ends at 100,Model runs until everyone is 100
+cycle_length,ALL,1,,,,years,engine,Samuel,Model design,One cycle = one year
+life_table_file,ALL,,,,,file,natural_history,Francis,"Arias E, Xu J. United States Life Tables, 2023. NVSR 74(6), Table 1","Other-cause death by age is in inputs/life_table_us2023.csv. Transcribed, not yet checked against the official spreadsheet"
+p_H_Pre,CRC,0.000376,,,beta,prob/year,natural_history,Samuel,"PLACEHOLDER: starting guess = SEER incidence 37.6 per 100,000 (2019 to 2023)","To be calibrated until model cases match 37.6 per 100,000 and median age at diagnosis 66"
+p_Pre_Clin,CRC,0.25,,,beta,prob/year,natural_history,Francis,PLACEHOLDER: assumes 4 years before symptoms (example on Francis's Transitions sheet),Replace with 1 / mean preclinical time from the CISNET SimCRC profile
+s_Loc,CRC,0.34,,,dirichlet,proportion,natural_history,Francis,"SEER Stat Facts colorectal, SEER 21, 2016 to 2022",Share of clinically detected cases that are localized. Engine rescales the three shares to sum to 1 (6% unknown stage dropped)
+s_Reg,CRC,0.37,,,dirichlet,proportion,natural_history,Francis,"SEER Stat Facts colorectal, SEER 21, 2016 to 2022",Share regional
+s_Dist,CRC,0.23,,,dirichlet,proportion,natural_history,Francis,"SEER Stat Facts colorectal, SEER 21, 2016 to 2022",Share distant
+p_Loc_D,CRC,0.018,,,beta,prob/year,natural_history,Francis,SEER 5 year relative survival 91.3% localized; p = 1 - S5^(1/5),Constant yearly cancer death risk
+p_Reg_D,CRC,0.0554,,,beta,prob/year,natural_history,Francis,SEER 5 year relative survival 75.2% regional; p = 1 - S5^(1/5),
+p_Dist_D,CRC,0.2992,,,beta,prob/year,natural_history,Francis,SEER 5 year relative survival 16.9% distant; p = 1 - S5^(1/5),
+s_screen_Loc,CRC,1.0,,,beta,proportion,natural_history,Samuel,PLACEHOLDER ASSUMPTION: every screen-detected cancer is localized,Optimistic. Replace with a stage split for screen-detected cancers if Francis finds one
+uptake_usual,CRC,0.717,,,beta,proportion,natural_history,Francis,NC BRFSS 2018: 71.7% of NC adults 50 to 75 up to date,Share screened each year under usual care. US total still to fill on Francis's State_Data
+sens_usual,CRC,0.74,0.64,0.83,beta,proportion,natural_history,Francis,"FIT, Lin et al. 2021, USPSTF evidence review (JAMA)",Usual care test = FIT
+spec_usual,CRC,0.94,0.93,0.96,beta,proportion,natural_history,Francis,"FIT, Lin et al. 2021, USPSTF evidence review (JAMA)",
+sens_device,CRC,0.515,,,beta,proportion,natural_history,Francis,"SCENARIO PLACEHOLDER: MCED all stages, Klein et al. 2021 (GRAIL)",Stands in for EarlyDetect until it has validation data. GRAIL-funded source
+spec_device,CRC,0.995,,,beta,proportion,natural_history,Francis,"SCENARIO PLACEHOLDER: MCED, Klein et al. 2021 (GRAIL)",
+uptake_device,CRC,0.717,,,beta,proportion,natural_history,Samuel,PLACEHOLDER ASSUMPTION: same uptake as usual care,Agree with team
+c_screen_usual,CRC,,,,gamma,USD,economics,Sally,TBD,Cost per FIT test
+c_device,CRC,,,,gamma,USD,economics,Sally,TBD,Device price p. This is what Project 1 solves for (break-even p*)
+c_followup,CRC,,,,gamma,USD,economics,Sally,TBD,Follow-up colonoscopy after a positive test
+c_Loc,CRC,,,,gamma,USD/year,economics,Sally,TBD,"Treatment cost, localized"
+c_Reg,CRC,,,,gamma,USD/year,economics,Sally,TBD,"Treatment cost, regional"
+c_Dist,CRC,,,,gamma,USD/year,economics,Sally,TBD,"Treatment cost, distant"
+u_H,ALL,,,,beta,utility,economics,Sally,TBD,Healthy (later: age-adjusted norms)
+u_Pre,ALL,,,,beta,utility,economics,Sally,TBD,Usually equal to u_H (no symptoms)
+u_Loc,CRC,,,,beta,utility,economics,Sally,TBD,
+u_Reg,CRC,,,,beta,utility,economics,Sally,TBD,
+u_Dist,CRC,,,,beta,utility,economics,Sally,TBD,
+r_disc,ALL,0.03,,,,rate/year,economics,Sally,TBD (U.S. 3% convention; add primary source),Discount rate for costs and QALYs
+wtp,ALL,100000,,,,USD/QALY,economics,Sally,TBD (common U.S. range $100k to $150k; add primary source),Lower threshold
+wtp_high,ALL,150000,,,,USD/QALY,economics,Sally,TBD (common U.S. range $100k to $150k; add primary source),Upper threshold
