@@ -1,0 +1,140 @@
+# model_crc.R
+# Colorectal cancer screening model: 7-state Markov cohort.
+# Step 2: the transition matrix and cohort trace (costs and QALYs come in Step 3).
+# Structure follows the DARTH coding framework (Alarid-Escudero et al., 2023).
+#
+# Run from the repo root (open cancer-screening-cea.Rproj first):
+#   source("engine/model_crc.R")
+
+source("engine/load_inputs.R")
+
+# 01 Setup ----
+l_params <- load_inputs(cancer = "CRC")
+lt       <- load_life_table()
+
+v_names_states <- c("H",       # Healthy
+                    "Pre",     # Preclinical cancer (no symptoms)
+                    "Loc",     # Clinical, localized
+                    "Reg",     # Clinical, regional
+                    "Dist",    # Clinical, distant
+                    "D_can",   # Dead from colorectal cancer
+                    "D_oth")   # Dead from other causes
+n_states <- length(v_names_states)
+
+v_names_str <- c("Usual care", "Usual care + device")
+
+n_age_init <- l_params$n_age_init
+n_cycles   <- l_params$n_age_max - n_age_init   # 50 cycles: age 50 to 100
+
+# 02 Helper: other-cause death probability at a given age ----
+get_qx <- function(age, lt) {
+  age <- min(age, max(lt$age))          # ages past the table use the last row
+  lt$qx[lt$age == age]
+}
+
+# 03a Cancer onset (Healthy -> Preclinical) by age ----
+#* If calibrated values exist, onset grows exponentially with age:
+#*   p_on(age) = a * exp(b * (age - starting age))
+#* Otherwise fall back to the flat placeholder p_H_Pre.
+onset_prob <- function(age, l_params) {
+  a <- l_params$p_H_Pre_a
+  b <- l_params$p_H_Pre_b
+  if (!is.null(a) && !is.na(a) && !is.null(b) && !is.na(b)) {
+    min(0.5, a * exp(b * (age - l_params$n_age_init)))
+  } else {
+    l_params$p_H_Pre
+  }
+}
+
+# 03b Transition matrix for one age and one strategy ----
+#* Order of events within a year (competing risks, DARTH style):
+#*   1. Other-cause death happens first, with probability q (from the life table).
+#*   2. Survivors face the cancer transitions.
+#*   3. In the Preclinical state, screening comes before symptoms.
+make_P <- function(age, strategy, l_params, lt) {
+  p_on <- onset_prob(age, l_params)
+  with(l_params, {
+    q <- get_qx(age, lt)
+
+    # Chance a person with preclinical cancer is caught by screening this year
+    p_det_usual <- uptake_usual * sens_usual
+    if (strategy == "Usual care") {
+      p_det <- p_det_usual
+    } else {
+      p_det_device <- uptake_device * sens_device
+      #* Assumption: FIT and the device catch cancers independently
+      p_det <- 1 - (1 - p_det_usual) * (1 - p_det_device)
+    }
+
+    # Stage at clinical diagnosis, rescaled to sum to 1 (unknown stage dropped)
+    v_stage <- c(s_Loc, s_Reg, s_Dist) / (s_Loc + s_Reg + s_Dist)
+    # Stage of screen-detected cancers
+    v_stage_screen <- c(s_screen_Loc, (1 - s_screen_Loc) * v_stage[2:3] / sum(v_stage[2:3]))
+
+    P <- matrix(0, n_states, n_states,
+                dimnames = list(v_names_states, v_names_states))
+
+    # From Healthy
+    P["H", "D_oth"] <- q
+    P["H", "Pre"]   <- (1 - q) * p_on
+    P["H", "H"]     <- (1 - q) * (1 - p_on)
+
+    # From Preclinical
+    p_symptoms <- (1 - p_det) * p_Pre_Clin       # missed by screening, then symptoms
+    P["Pre", "D_oth"]                 <- q
+    P["Pre", c("Loc", "Reg", "Dist")] <- (1 - q) * (p_det * v_stage_screen +
+                                                    p_symptoms * v_stage)
+    P["Pre", "Pre"]                   <- (1 - q) * (1 - p_det - p_symptoms)
+
+    # From each clinical stage: cancer death or survive (no stage progression after diagnosis)
+    for (s in c("Loc", "Reg", "Dist")) {
+      p_d <- get(paste0("p_", s, "_D"))
+      P[s, "D_oth"] <- q
+      P[s, "D_can"] <- (1 - q) * p_d
+      P[s, s]       <- (1 - q) * (1 - p_d)
+    }
+
+    # Dead states are absorbing
+    P["D_can", "D_can"] <- 1
+    P["D_oth", "D_oth"] <- 1
+    P
+  })
+}
+
+# 04 Check a matrix is valid ----
+check_P <- function(P, label = "") {
+  if (any(P < 0 | P > 1)) stop("Probabilities outside [0, 1] in ", label)
+  if (any(abs(rowSums(P) - 1) > 1e-10)) stop("Rows do not sum to 1 in ", label)
+  invisible(TRUE)
+}
+
+# 05 Run the cohort for one strategy ----
+#* Returns the cohort trace: one row per cycle (age), one column per state.
+#* Attribute "dx" = new diagnoses (screen-detected + symptomatic) at each age.
+run_cohort <- function(strategy, l_params, lt) {
+  m_M <- matrix(0, n_cycles + 1, n_states,
+                dimnames = list(paste("age", n_age_init + 0:n_cycles), v_names_states))
+  m_M[1, "H"] <- 1                                  # everyone starts healthy at 50
+  v_dx <- setNames(numeric(n_cycles), n_age_init + 0:(n_cycles - 1))
+  for (t in 1:n_cycles) {
+    P <- make_P(n_age_init + t - 1, strategy, l_params, lt)
+    check_P(P, paste(strategy, "age", n_age_init + t - 1))
+    m_M[t + 1, ] <- m_M[t, ] %*% P                  # same step as the tutorial
+    v_dx[t] <- m_M[t, "Pre"] * sum(P["Pre", c("Loc", "Reg", "Dist")])
+  }
+  attr(m_M, "dx") <- v_dx
+  m_M
+}
+
+l_m_M <- lapply(v_names_str, run_cohort, l_params = l_params, lt = lt)
+names(l_m_M) <- v_names_str
+
+# 06 Quick look ----
+if (sys.nframe() == 0 || interactive()) {
+  cat("\nTransition matrix at age 50, usual care:\n")
+  print(round(make_P(50, "Usual care", l_params, lt), 4))
+
+  cat("\nWhere the cohort ends up by age 100 (per 100,000 people):\n")
+  end <- sapply(l_m_M, function(m) round(m[n_cycles + 1, c("D_can", "D_oth")] * 1e5))
+  print(end)
+}

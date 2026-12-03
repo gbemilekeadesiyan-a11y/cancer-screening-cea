@@ -3,7 +3,9 @@ n_age_init,ALL,50,,,,years,engine,Samuel,USPSTF colorectal grade A starts at 50 
 n_age_max,ALL,100,,,,years,engine,Samuel,Life table ends at 100,Model runs until everyone is 100
 cycle_length,ALL,1,,,,years,engine,Samuel,Model design,One cycle = one year
 life_table_file,ALL,,,,,file,natural_history,Francis,"Arias E, Xu J. United States Life Tables, 2023. NVSR 74(6), Table 1","Other-cause death by age is in inputs/life_table_us2023.csv. Transcribed, not yet checked against the official spreadsheet"
-p_H_Pre,CRC,0.000376,,,beta,prob/year,natural_history,Samuel,"PLACEHOLDER: starting guess = SEER incidence 37.6 per 100,000 (2019 to 2023)","To be calibrated until model cases match 37.6 per 100,000 and median age at diagnosis 66"
+p_H_Pre,CRC,0.000376,,,beta,prob/year,natural_history,Samuel,PLACEHOLDER (superseded by p_H_Pre_a and p_H_Pre_b; used only if those are blank),"To be calibrated until model cases match 37.6 per 100,000 and median age at diagnosis 66"
+p_H_Pre_a,CRC,0.000976,,,,prob/year,natural_history,Samuel,"Calibrated (engine/calibrate_crc.R, Dec 2): lifetime risk from 50 = 3.53% and SEER age shares at diagnosis",Onset risk at age 50. p_on(age) = a * exp(b * (age - 50))
+p_H_Pre_b,CRC,0.0126,,,,per year of age,natural_history,Samuel,"Calibrated (engine/calibrate_crc.R, Dec 2)",Growth of onset risk per year of age. Shape uncertain until SEER age-specific rates replace the cross-sectional shares
 p_Pre_Clin,CRC,0.25,,,beta,prob/year,natural_history,Francis,PLACEHOLDER: assumes 4 years before symptoms (example on Francis's Transitions sheet),Replace with 1 / mean preclinical time from the CISNET SimCRC profile
 s_Loc,CRC,0.34,,,dirichlet,proportion,natural_history,Francis,"SEER Stat Facts colorectal, SEER 21, 2016 to 2022",Share of clinically detected cases that are localized. Engine rescales the three shares to sum to 1 (6% unknown stage dropped)
 s_Reg,CRC,0.37,,,dirichlet,proportion,natural_history,Francis,"SEER Stat Facts colorectal, SEER 21, 2016 to 2022",Share regional
