@@ -6,19 +6,19 @@ life_table_file,ALL,,,,,file,natural_history,Francis,"Arias E, Xu J. United Stat
 p_H_Pre,CRC,0.000376,,,beta,prob/year,natural_history,Samuel,PLACEHOLDER (superseded by p_H_Pre_a and p_H_Pre_b; used only if those are blank),"To be calibrated until model cases match 37.6 per 100,000 and median age at diagnosis 66"
 p_H_Pre_a,CRC,0.000975,,,,prob/year,natural_history,Samuel,"Calibrated (engine/calibrate_crc.R, Dec 22): lifetime risk from 50 = 3.53% and SEER age shares at diagnosis",Onset risk at age 50. p_on(age) = a * exp(b * (age - 50))
 p_H_Pre_b,CRC,0.0163,,,,per year of age,natural_history,Samuel,"Calibrated (engine/calibrate_crc.R, Dec 22)",Growth of onset risk per year of age. Shape uncertain until SEER age-specific rates replace the cross-sectional shares
-p_Pre_Clin,CRC,0.25,,,beta,prob/year,natural_history,Francis,PLACEHOLDER: assumes 4 years before symptoms (example on Francis's Transitions sheet),Replace with 1 / mean preclinical time from the CISNET SimCRC profile
+p_Pre_Clin,CRC,0.25,0.1667,0.5,beta,prob/year,natural_history,Francis,PLACEHOLDER: assumes 4 years before symptoms (example on Francis's Transitions sheet),"Replace with 1 / mean preclinical time from the CISNET SimCRC profile. Low and high are ILLUSTRATIVE test values, not published"
 s_Loc,CRC,0.34,,,dirichlet,proportion,natural_history,Francis,"SEER Stat Facts colorectal, SEER 21, 2016 to 2022",Share of clinically detected cases that are localized. Engine rescales the three shares to sum to 1 (6% unknown stage dropped)
 s_Reg,CRC,0.37,,,dirichlet,proportion,natural_history,Francis,"SEER Stat Facts colorectal, SEER 21, 2016 to 2022",Share regional
 s_Dist,CRC,0.23,,,dirichlet,proportion,natural_history,Francis,"SEER Stat Facts colorectal, SEER 21, 2016 to 2022",Share distant
 p_Loc_D,CRC,0.018,,,beta,prob/year,natural_history,Francis,SEER 5 year relative survival 91.3% localized; p = 1 - S5^(1/5),Constant yearly cancer death risk
 p_Reg_D,CRC,0.0554,,,beta,prob/year,natural_history,Francis,SEER 5 year relative survival 75.2% regional; p = 1 - S5^(1/5),
 p_Dist_D,CRC,0.2992,,,beta,prob/year,natural_history,Francis,SEER 5 year relative survival 16.9% distant; p = 1 - S5^(1/5),
-s_screen_Loc,CRC,1.0,,,beta,proportion,natural_history,Samuel,PLACEHOLDER ASSUMPTION: every screen-detected cancer is localized,Optimistic. Replace with a stage split for screen-detected cancers if Francis finds one
-uptake_usual,CRC,0.717,,,beta,proportion,natural_history,Francis,NC BRFSS 2018: 71.7% of NC adults 50 to 75 up to date,Share screened each year under usual care. US total still to fill on Francis's State_Data
+s_screen_Loc,CRC,1.0,0.6,1.0,beta,proportion,natural_history,Samuel,PLACEHOLDER ASSUMPTION: every screen-detected cancer is localized,"Optimistic. Replace with a stage split for screen-detected cancers if Francis finds one. Low and high are ILLUSTRATIVE test values, not published"
+uptake_usual,CRC,0.717,0.3,0.717,beta,proportion,natural_history,Francis,NC BRFSS 2018: 71.7% of NC adults 50 to 75 up to date,"Share screened each year under usual care. US total still to fill on Francis's State_Data. Low and high are ILLUSTRATIVE test values, not published"
 sens_usual,CRC,0.74,0.64,0.83,beta,proportion,natural_history,Francis,"FIT, Lin et al. 2021, USPSTF evidence review (JAMA)",Usual care test = FIT
 spec_usual,CRC,0.94,0.93,0.96,beta,proportion,natural_history,Francis,"FIT, Lin et al. 2021, USPSTF evidence review (JAMA)",
-sens_device,CRC,0.515,,,beta,proportion,natural_history,Francis,"SCENARIO PLACEHOLDER: MCED all stages, Klein et al. 2021 (GRAIL)",Stands in for EarlyDetect until it has validation data. GRAIL-funded source
-spec_device,CRC,0.995,,,beta,proportion,natural_history,Francis,"SCENARIO PLACEHOLDER: MCED, Klein et al. 2021 (GRAIL)",
+sens_device,CRC,0.515,0.3,0.8,beta,proportion,natural_history,Francis,"SCENARIO PLACEHOLDER: MCED all stages, Klein et al. 2021 (GRAIL)","Stands in for EarlyDetect until it has validation data. GRAIL-funded source. Low and high are ILLUSTRATIVE test values, not published"
+spec_device,CRC,0.995,0.99,0.999,beta,proportion,natural_history,Francis,"SCENARIO PLACEHOLDER: MCED, Klein et al. 2021 (GRAIL)","Low and high are ILLUSTRATIVE test values, not published"
 uptake_device,CRC,0.717,,,beta,proportion,natural_history,Samuel,PLACEHOLDER ASSUMPTION: same uptake as usual care,Agree with team
 age_stop_usual,CRC,75,,,,years,engine,Samuel,USPSTF 2021 colorectal grade A covers ages 50 to 75,Last age with a FIT test. Team decision Dec 22 (provisional)
 age_stop_device,CRC,79,,,,years,engine,Samuel,"Kansal et al. 2024, AJMC (annual test, ages 50 to 79)",Last age with a device test. Team decision Dec 22 (provisional)
@@ -33,7 +33,7 @@ c_Dist_y1,CRC,404735,303551.25,505918.75,gamma,USD/year,economics,Sally,"Kansal 
 c_Dist_y2_5,CRC,180111,135083.25,225138.75,gamma,USD/year,economics,Sally,"Kansal et al. 2024, AJMC eAppendix Table 6 (see Cost derivation tab)","Commercial cost per year, years 2 to 5. No cost from year 6"
 c_mult_commercial,ALL,2.34,,,,ratio,economics,Sally,"Kansal et al. 2024, AJMC eAppendix p. 6",Commercial cost / Medicare cost
 age_medicare,ALL,65,,,,years,economics,Samuel,Medicare eligibility age,Treatment costs are divided by c_mult_commercial from this age. Set to 101 for commercial at all ages. Team decision Dec 22 (provisional)
-u_H,ALL,0.82,,,beta,utility,economics,Sally,"Assumption, in line with US EQ-5D-5L norms (Jiang et al. 2021)",Healthy and Preclinical (no symptoms)
+u_H,ALL,0.82,0.75,0.9,beta,utility,economics,Sally,"Assumption, in line with US EQ-5D-5L norms (Jiang et al. 2021)","Healthy and Preclinical (no symptoms). Low and high are ILLUSTRATIVE test values, not published"
 um_Loc,CRC,0.87,,,beta,utility,economics,Sally,Tafazzoli et al. 2022 ESM Supplementary Table 5 (from Djalalov 2014),Multiplier on u_H in years 1 to 5 after diagnosis. Back to 1 from year 6
 um_Reg,CRC,0.77,,,beta,utility,economics,Sally,Tafazzoli et al. 2022 ESM Supplementary Table 5 (from Djalalov 2014),Multiplier on u_H in years 1 to 5 after diagnosis. Back to 1 from year 6
 um_Dist,CRC,0.71,,,beta,utility,economics,Sally,Tafazzoli et al. 2022 ESM Supplementary Table 5 (from Djalalov 2014),Multiplier on u_H in years 1 to 5 after diagnosis. Back to 1 from year 6

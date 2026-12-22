@@ -1,0 +1,12 @@
+"input","low_value","high_value","price_at_low","price_at_high","range_type","base_price","swing"
+"Yearly FIT uptake","0.3","0.717",115.86,30.42,"illustrative",30.37,85.44
+"Yearly chance hidden cancer causes symptoms","0.1667","0.5",11.1,64.34,"illustrative",30.37,53.24
+"Share of screen-found cancers caught early","0.6","1",-21.05,30.37,"illustrative",30.37,51.43
+"Device sensitivity","0.3","0.8",11.36,51.62,"illustrative",30.37,40.26
+"Device specificity","0.99","0.999",9.46,47.11,"illustrative",30.37,37.65
+"Discount rate","0.01","0.05",47.49,18.27,"sourced",30.37,29.21
+"FIT sensitivity","0.64","0.83",43.2,21.04,"sourced",30.37,22.17
+"QALYs lost per false positive","0.0125","0.0375",36.61,24.13,"sourced",30.37,12.48
+"Treatment costs","-25%","+25%",26.76,33.98,"sourced",30.37,7.22
+"Healthy quality weight","0.75","0.9",27.23,33.97,"illustrative",30.37,6.74
+"False-positive workup cost","1351","2027",32.06,28.69,"sourced",30.37,3.38

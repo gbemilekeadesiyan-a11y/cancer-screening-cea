@@ -113,3 +113,11 @@ print(round(m_scen, 4))
 
 write.csv(round(cea$totals, 5), "results/crc_totals.csv")
 write.csv(round(m_scen, 5), "results/crc_scenarios.csv")
+
+# Cohort by age, for charts: share of people in each state, plus new diagnoses
+df_trace <- do.call(rbind, lapply(v_names_str, function(s) {
+  m <- l_m_M[[s]]
+  data.frame(strategy = s, age = n_age_init + 0:n_cycles, round(collapse_trace(m), 7),
+             new_diagnoses = round(c(attr(m, "dx"), NA), 7), row.names = NULL)
+}))
+write.csv(df_trace, "results/crc_trace.csv", row.names = FALSE)
