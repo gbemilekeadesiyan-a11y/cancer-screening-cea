@@ -4,8 +4,8 @@ n_age_max,ALL,100,,,,years,engine,Samuel,Life table ends at 100,Model runs until
 cycle_length,ALL,1,,,,years,engine,Samuel,Model design,One cycle = one year
 life_table_file,ALL,,,,,file,natural_history,Francis,"Arias E, Xu J. United States Life Tables, 2023. NVSR 74(6), Table 1","Other-cause death by age is in inputs/life_table_us2023.csv. Transcribed, not yet checked against the official spreadsheet"
 p_H_Pre,CRC,0.000376,,,beta,prob/year,natural_history,Samuel,PLACEHOLDER (superseded by p_H_Pre_a and p_H_Pre_b; used only if those are blank),"To be calibrated until model cases match 37.6 per 100,000 and median age at diagnosis 66"
-p_H_Pre_a,CRC,0.000976,,,,prob/year,natural_history,Samuel,"Calibrated (engine/calibrate_crc.R, Dec 2): lifetime risk from 50 = 3.53% and SEER age shares at diagnosis",Onset risk at age 50. p_on(age) = a * exp(b * (age - 50))
-p_H_Pre_b,CRC,0.0126,,,,per year of age,natural_history,Samuel,"Calibrated (engine/calibrate_crc.R, Dec 2)",Growth of onset risk per year of age. Shape uncertain until SEER age-specific rates replace the cross-sectional shares
+p_H_Pre_a,CRC,0.000975,,,,prob/year,natural_history,Samuel,"Calibrated (engine/calibrate_crc.R, Dec 22): lifetime risk from 50 = 3.53% and SEER age shares at diagnosis",Onset risk at age 50. p_on(age) = a * exp(b * (age - 50))
+p_H_Pre_b,CRC,0.0163,,,,per year of age,natural_history,Samuel,"Calibrated (engine/calibrate_crc.R, Dec 22)",Growth of onset risk per year of age. Shape uncertain until SEER age-specific rates replace the cross-sectional shares
 p_Pre_Clin,CRC,0.25,,,beta,prob/year,natural_history,Francis,PLACEHOLDER: assumes 4 years before symptoms (example on Francis's Transitions sheet),Replace with 1 / mean preclinical time from the CISNET SimCRC profile
 s_Loc,CRC,0.34,,,dirichlet,proportion,natural_history,Francis,"SEER Stat Facts colorectal, SEER 21, 2016 to 2022",Share of clinically detected cases that are localized. Engine rescales the three shares to sum to 1 (6% unknown stage dropped)
 s_Reg,CRC,0.37,,,dirichlet,proportion,natural_history,Francis,"SEER Stat Facts colorectal, SEER 21, 2016 to 2022",Share regional
@@ -20,17 +20,23 @@ spec_usual,CRC,0.94,0.93,0.96,beta,proportion,natural_history,Francis,"FIT, Lin 
 sens_device,CRC,0.515,,,beta,proportion,natural_history,Francis,"SCENARIO PLACEHOLDER: MCED all stages, Klein et al. 2021 (GRAIL)",Stands in for EarlyDetect until it has validation data. GRAIL-funded source
 spec_device,CRC,0.995,,,beta,proportion,natural_history,Francis,"SCENARIO PLACEHOLDER: MCED, Klein et al. 2021 (GRAIL)",
 uptake_device,CRC,0.717,,,beta,proportion,natural_history,Samuel,PLACEHOLDER ASSUMPTION: same uptake as usual care,Agree with team
-c_screen_usual,CRC,,,,gamma,USD,economics,Sally,TBD,Cost per FIT test
-c_device,CRC,,,,gamma,USD,economics,Sally,TBD,Device price p. This is what Project 1 solves for (break-even p*)
-c_followup,CRC,,,,gamma,USD,economics,Sally,TBD,Follow-up colonoscopy after a positive test
-c_Loc,CRC,,,,gamma,USD/year,economics,Sally,TBD,"Treatment cost, localized"
-c_Reg,CRC,,,,gamma,USD/year,economics,Sally,TBD,"Treatment cost, regional"
-c_Dist,CRC,,,,gamma,USD/year,economics,Sally,TBD,"Treatment cost, distant"
-u_H,ALL,,,,beta,utility,economics,Sally,TBD,Healthy (later: age-adjusted norms)
-u_Pre,ALL,,,,beta,utility,economics,Sally,TBD,Usually equal to u_H (no symptoms)
-u_Loc,CRC,,,,beta,utility,economics,Sally,TBD,
-u_Reg,CRC,,,,beta,utility,economics,Sally,TBD,
-u_Dist,CRC,,,,beta,utility,economics,Sally,TBD,
-r_disc,ALL,0.03,,,,rate/year,economics,Sally,TBD (U.S. 3% convention; add primary source),Discount rate for costs and QALYs
-wtp,ALL,100000,,,,USD/QALY,economics,Sally,TBD (common U.S. range $100k to $150k; add primary source),Lower threshold
-wtp_high,ALL,150000,,,,USD/QALY,economics,Sally,TBD (common U.S. range $100k to $150k; add primary source),Upper threshold
+age_stop_usual,CRC,75,,,,years,engine,Samuel,USPSTF 2021 colorectal grade A covers ages 50 to 75,Last age with a FIT test. Team decision Dec 22 (provisional)
+age_stop_device,CRC,79,,,,years,engine,Samuel,"Kansal et al. 2024, AJMC (annual test, ages 50 to 79)",Last age with a device test. Team decision Dec 22 (provisional)
+c_device,CRC,949,712,,gamma,USD,economics,Sally,"Kansal et al. 2024, AJMC, Methods","MCED list price, used for comparison. Project 1 solves for the break-even price instead"
+c_followup,CRC,1689,1351,2027,gamma,USD,economics,Sally,"Kansal et al. 2024, AJMC eAppendix Table 5 (from Hackshaw 2021)",Workup after a device false positive
+q_loss_fp,CRC,0.025,0.0125,0.0375,beta,QALY,economics,Sally,"Kansal et al. 2024, AJMC eAppendix p. 5",QALYs lost per false positive: 0.05 for half a year
+c_Loc_y1,CRC,156100,117075.0,195125.0,gamma,USD/year,economics,Sally,"Kansal et al. 2024, AJMC eAppendix Table 6 (see Cost derivation tab)",Commercial cost in the year of diagnosis
+c_Loc_y2_5,CRC,21451,16088.25,26813.75,gamma,USD/year,economics,Sally,"Kansal et al. 2024, AJMC eAppendix Table 6 (see Cost derivation tab)","Commercial cost per year, years 2 to 5. No cost from year 6"
+c_Reg_y1,CRC,241704,181278.0,302130.0,gamma,USD/year,economics,Sally,"Kansal et al. 2024, AJMC eAppendix Table 6 (see Cost derivation tab)",Commercial cost in the year of diagnosis
+c_Reg_y2_5,CRC,49188,36891.0,61485.0,gamma,USD/year,economics,Sally,"Kansal et al. 2024, AJMC eAppendix Table 6 (see Cost derivation tab)","Commercial cost per year, years 2 to 5. No cost from year 6"
+c_Dist_y1,CRC,404735,303551.25,505918.75,gamma,USD/year,economics,Sally,"Kansal et al. 2024, AJMC eAppendix Table 6 (see Cost derivation tab)",Commercial cost in the year of diagnosis
+c_Dist_y2_5,CRC,180111,135083.25,225138.75,gamma,USD/year,economics,Sally,"Kansal et al. 2024, AJMC eAppendix Table 6 (see Cost derivation tab)","Commercial cost per year, years 2 to 5. No cost from year 6"
+c_mult_commercial,ALL,2.34,,,,ratio,economics,Sally,"Kansal et al. 2024, AJMC eAppendix p. 6",Commercial cost / Medicare cost
+age_medicare,ALL,65,,,,years,economics,Samuel,Medicare eligibility age,Treatment costs are divided by c_mult_commercial from this age. Set to 101 for commercial at all ages. Team decision Dec 22 (provisional)
+u_H,ALL,0.82,,,beta,utility,economics,Sally,"Assumption, in line with US EQ-5D-5L norms (Jiang et al. 2021)",Healthy and Preclinical (no symptoms)
+um_Loc,CRC,0.87,,,beta,utility,economics,Sally,Tafazzoli et al. 2022 ESM Supplementary Table 5 (from Djalalov 2014),Multiplier on u_H in years 1 to 5 after diagnosis. Back to 1 from year 6
+um_Reg,CRC,0.77,,,beta,utility,economics,Sally,Tafazzoli et al. 2022 ESM Supplementary Table 5 (from Djalalov 2014),Multiplier on u_H in years 1 to 5 after diagnosis. Back to 1 from year 6
+um_Dist,CRC,0.71,,,beta,utility,economics,Sally,Tafazzoli et al. 2022 ESM Supplementary Table 5 (from Djalalov 2014),Multiplier on u_H in years 1 to 5 after diagnosis. Back to 1 from year 6
+r_disc,ALL,0.03,0.01,0.05,,rate/year,economics,Sally,"Kansal et al. 2024, AJMC; Second Panel (Sanders et al. 2016)",Discount rate for costs and QALYs
+wtp,ALL,100000,50000,150000,,USD/QALY,economics,Sally,Tafazzoli et al. 2022 (base case),Main threshold
+wtp_high,ALL,150000,,,,USD/QALY,economics,Sally,Tafazzoli et al. 2022 (tested value),Upper threshold

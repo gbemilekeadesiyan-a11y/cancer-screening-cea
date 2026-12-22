@@ -1,6 +1,6 @@
 # model_crc.R
-# Colorectal cancer screening model: 7-state Markov cohort.
-# Step 2: the transition matrix and cohort trace (costs and QALYs come in Step 3).
+# Colorectal cancer screening model: Markov cohort with tunnel states.
+# This file moves people between states. Costs, QALYs and the ICER are in cea_crc.R.
 # Structure follows the DARTH coding framework (Alarid-Escudero et al., 2023).
 #
 # Run from the repo root (open cancer-screening-cea.Rproj first):
@@ -12,14 +12,19 @@ source("engine/load_inputs.R")
 l_params <- load_inputs(cancer = "CRC")
 lt       <- load_life_table()
 
-v_names_states <- c("H",       # Healthy
-                    "Pre",     # Preclinical cancer (no symptoms)
-                    "Loc",     # Clinical, localized
-                    "Reg",     # Clinical, regional
-                    "Dist",    # Clinical, distant
-                    "D_can",   # Dead from colorectal cancer
-                    "D_oth")   # Dead from other causes
-n_states <- length(v_names_states)
+#* The 7 health states are the same as before: Healthy, Preclinical, Localized,
+#* Regional, Distant, Dead from cancer, Dead from other causes.
+#* Costs and quality of life depend on YEARS SINCE DIAGNOSIS, but a Markov chain has
+#* no memory. So each stage is split into tunnel states, like school grades:
+#* Loc_1 (first year) -> Loc_2 -> ... -> Loc_5 -> Loc_6 (year 6 and later, stay here).
+v_stages <- c("Loc", "Reg", "Dist")
+n_tunnel <- 6
+v_tunnel <- function(stage) paste0(stage, "_", 1:n_tunnel)
+
+v_names_states <- c("H", "Pre",
+                    v_tunnel("Loc"), v_tunnel("Reg"), v_tunnel("Dist"),
+                    "D_can", "D_oth")
+n_states <- length(v_names_states)      # 22 = 2 + 3 stages x 6 years + 2
 
 v_names_str <- c("Usual care", "Usual care + device")
 
@@ -57,11 +62,12 @@ make_P <- function(age, strategy, l_params, lt) {
     q <- get_qx(age, lt)
 
     # Chance a person with preclinical cancer is caught by screening this year
-    p_det_usual <- uptake_usual * sens_usual
+    #* Screening stops after the last recommended age for each test
+    p_det_usual <- if (age <= age_stop_usual) uptake_usual * sens_usual else 0
     if (strategy == "Usual care") {
       p_det <- p_det_usual
     } else {
-      p_det_device <- uptake_device * sens_device
+      p_det_device <- if (age <= age_stop_device) uptake_device * sens_device else 0
       #* Assumption: FIT and the device catch cancers independently
       p_det <- 1 - (1 - p_det_usual) * (1 - p_det_device)
     }
@@ -79,19 +85,25 @@ make_P <- function(age, strategy, l_params, lt) {
     P["H", "Pre"]   <- (1 - q) * p_on
     P["H", "H"]     <- (1 - q) * (1 - p_on)
 
-    # From Preclinical
+    # From Preclinical (new diagnoses enter the first tunnel year)
+    v_first_year <- paste0(v_stages, "_1")
     p_symptoms <- (1 - p_det) * p_Pre_Clin       # missed by screening, then symptoms
     P["Pre", "D_oth"]                 <- q
-    P["Pre", c("Loc", "Reg", "Dist")] <- (1 - q) * (p_det * v_stage_screen +
+    P["Pre", v_first_year]            <- (1 - q) * (p_det * v_stage_screen +
                                                     p_symptoms * v_stage)
     P["Pre", "Pre"]                   <- (1 - q) * (1 - p_det - p_symptoms)
 
-    # From each clinical stage: cancer death or survive (no stage progression after diagnosis)
-    for (s in c("Loc", "Reg", "Dist")) {
-      p_d <- get(paste0("p_", s, "_D"))
-      P[s, "D_oth"] <- q
-      P[s, "D_can"] <- (1 - q) * p_d
-      P[s, s]       <- (1 - q) * (1 - p_d)
+    # From each clinical stage: die, or survive into the next year since diagnosis
+    # (no stage progression after diagnosis; year 6 and later stays in place)
+    for (stage in v_stages) {
+      p_d <- get(paste0("p_", stage, "_D"))
+      v_t <- v_tunnel(stage)
+      for (k in 1:n_tunnel) {
+        k_next <- min(k + 1, n_tunnel)
+        P[v_t[k], "D_oth"]     <- q
+        P[v_t[k], "D_can"]     <- (1 - q) * p_d
+        P[v_t[k], v_t[k_next]] <- (1 - q) * (1 - p_d)
+      }
     }
 
     # Dead states are absorbing
@@ -120,10 +132,17 @@ run_cohort <- function(strategy, l_params, lt) {
     P <- make_P(n_age_init + t - 1, strategy, l_params, lt)
     check_P(P, paste(strategy, "age", n_age_init + t - 1))
     m_M[t + 1, ] <- m_M[t, ] %*% P                  # same step as the tutorial
-    v_dx[t] <- m_M[t, "Pre"] * sum(P["Pre", c("Loc", "Reg", "Dist")])
+    v_dx[t] <- m_M[t, "Pre"] * sum(P["Pre", paste0(v_stages, "_1")])
   }
   attr(m_M, "dx") <- v_dx
   m_M
+}
+
+#* Adds the tunnel years back together, giving the familiar 7 states
+collapse_trace <- function(m) {
+  cbind(m[, c("H", "Pre")],
+        sapply(v_stages, function(stage) rowSums(m[, v_tunnel(stage)])),
+        m[, c("D_can", "D_oth")])
 }
 
 l_m_M <- lapply(v_names_str, run_cohort, l_params = l_params, lt = lt)
@@ -131,8 +150,10 @@ names(l_m_M) <- v_names_str
 
 # 06 Quick look ----
 if (sys.nframe() == 0 || interactive()) {
-  cat("\nTransition matrix at age 50, usual care:\n")
-  print(round(make_P(50, "Usual care", l_params, lt), 4))
+  cat("\nPreclinical row at age 50 (this is the row screening changes):\n")
+  print(round(sapply(v_names_str, function(s) {
+    make_P(50, s, l_params, lt)["Pre", c("Pre", paste0(v_stages, "_1"), "D_oth")]
+  }), 4))
 
   cat("\nWhere the cohort ends up by age 100 (per 100,000 people):\n")
   end <- sapply(l_m_M, function(m) round(m[n_cycles + 1, c("D_can", "D_oth")] * 1e5))
